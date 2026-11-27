@@ -35,3 +35,10 @@
   width: 100%;
   height: 100%;
 }
+
+.tech-text-floating {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 20;
+  pointer-events: none;
+}

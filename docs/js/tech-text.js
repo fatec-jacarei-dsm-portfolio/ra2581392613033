@@ -264,6 +264,7 @@
 
       const chars = Array.from(s.text);
       const previous = glyphs;
+      previous.forEach(glyph => glyph.fill.image.remove());
       glyphs = [];
       let prefix = '';
       chars.forEach((char, i) => {
@@ -289,6 +290,7 @@
           velocity: sameGlyph ? kept.velocity : { x: 0, y: 0 },
           outline: sameGlyph ? kept.outline : 0,
           shown: sameGlyph ? kept.shown : 1,
+          wasDragged: sameGlyph && kept.wasDragged,
           cells: null,
           assembled: 0,
           index: i,
@@ -732,11 +734,8 @@
       let moving = false;
       glyphs.forEach((glyph, i) => {
         if (i === dragging) {
-          const { x1, x2, y1, y2 } = glyph.box;
-          const targetX = Math.max(-x1, Math.min(width - x2, pointer.x - grab.x));
-          const targetY = Math.max(-y1, Math.min(height - y2, pointer.y - grab.y));
-          glyph.offset.x = approach(glyph.offset.x, targetX, dt, 0.03);
-          glyph.offset.y = approach(glyph.offset.y, targetY, dt, 0.03);
+          glyph.offset.x = approach(glyph.offset.x, pointer.x - grab.x, dt, 0.03);
+          glyph.offset.y = approach(glyph.offset.y, pointer.y - grab.y, dt, 0.03);
           glyph.velocity.x = 0;
           glyph.velocity.y = 0;
           moving = true;
@@ -851,6 +850,24 @@
             return;
           }
         }
+        const { image, left, top } = glyph.fill;
+        const { x, y } = glyph.offset;
+        const outside = x || y ? left + x < 0 || top + y < 0 ||
+          left + x + image.width / dpr > width || top + y + image.height / dpr > height : false;
+        if (outside && (i === dragging || image.isConnected || glyph.wasDragged)) {
+          const rect = canvas.getBoundingClientRect();
+          if (!image.isConnected) {
+            image.className = 'tech-text-floating';
+            image.setAttribute('aria-hidden', 'true');
+            image.style.width = image.width / dpr + 'px';
+            image.style.height = image.height / dpr + 'px';
+            document.body.append(image);
+          }
+          image.style.transform = `translate3d(${rect.left + left + x}px, ${rect.top + top + y}px, 0)`;
+          return;
+        }
+        if (image.isConnected) image.remove();
+        if (!x && !y && i !== dragging) glyph.wasDragged = false;
         if (glyph.shown < 0.001) return;
         if (glyph.outline < 0.999) {
           ctx.globalAlpha = (1 - glyph.outline) * glyph.shown;
@@ -876,7 +893,7 @@
         (guideAlpha > 0.005 && guideAlpha < 0.995) ||
         Math.abs(presence - (s.reveal === 'area' && active && dragging < 0 ? 1 : 0)) > 0.002 ||
         (frame.alpha > 0.01 && frame.alpha < 0.99);
-      if ((active || settling) && visible && alive) raf = requestAnimationFrame(tick);
+      if ((active || settling) && (visible || glyphs.some(g => g.wasDragged)) && alive) raf = requestAnimationFrame(tick);
     };
 
     const wake = () => {
@@ -917,6 +934,7 @@
       press.index = index;
       if (s?.draggable && index >= 0) {
         dragging = index;
+        glyphs[index].wasDragged = true;
         grab.x = pointer.x - glyphs[index].offset.x;
         grab.y = pointer.y - glyphs[index].offset.y;
         container.setPointerCapture?.(e.pointerId);
@@ -974,6 +992,7 @@
 
     return () => {
       alive = false;
+      glyphs.forEach(glyph => glyph.fill.image.remove());
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       window.removeEventListener('resize', resize);
