@@ -325,20 +325,6 @@ h1 { font-size: clamp(44px, 5.7vw, 70px); line-height: 1.04; letter-spacing: -3.
     white-space: nowrap;
   }
 }
-@media screen and (min-width: 2000px) {
-  #curriculo { min-height: max(100svh, 2460px); }
-  #curriculo :is(.hero, .curriculo-grid), #area-projetos > .shell {
-    width: 100%;
-    max-width: 2000px;
-    margin-inline: auto;
-  }
-  .crimson-arte { width: max(100cqw, calc(100cqh * 4524 / 5564)); }
-}
-@media screen and (max-width: 350px) {
-  #curriculo .curriculo-grid > .bloco { padding-inline: 12px; }
-  #curriculo :is(.contatos, .formacao, .competencias) { min-width: 0; overflow-wrap: anywhere; }
-  #curriculo .formacao { display: block; }
-}
 @media print {
   #tech-text-curriculo { display: none; }
   #curriculo .bloco, #curriculo .retrato { opacity: 1 !important; animation: none !important; transition: none !important; transform: none !important; }
@@ -732,4 +718,19 @@ h1 { font-size: clamp(44px, 5.7vw, 70px); line-height: 1.04; letter-spacing: -3.
   .lin0-mapa { margin-top: 18px; }
   .lin0-mapa img { max-height: 110px; width: 100%; object-fit: cover; }
   .lin0-mapa figcaption { padding-block: 8px; }
+}
+
+@media screen and (min-width: 2000px) {
+  #curriculo { min-height: max(100svh, 2460px); }
+  #curriculo :is(.hero, .curriculo-grid), #area-projetos > .shell {
+    width: 100%;
+    max-width: 2000px;
+    margin-inline: auto;
+  }
+  .crimson-arte { width: max(100cqw, calc(100cqh * 4524 / 5564)); }
+}
+@media screen and (max-width: 350px) {
+  #curriculo .curriculo-grid > .bloco { padding-inline: 12px; }
+  #curriculo :is(.contatos, .formacao, .competencias) { min-width: 0; overflow-wrap: anywhere; }
+  #curriculo .formacao { display: block; }
 }
