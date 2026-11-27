@@ -36,53 +36,12 @@
     transform: scale(0.97);
   }
 
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 69px;
-    border-bottom: 1px solid var(--line);
-    font: 10px/1.2 monospace;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #bdbdbd;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    font-size: 12px;
-    font-weight: 900;
-    color: var(--text);
-  }
-  .brandmark {
-    font-size: 22px;
-    line-height: 1;
-    letter-spacing: -0.18em;
-    color: var(--red);
-    font-family: 'Arial Black', sans-serif;
-    transform: skew(-11deg);
-    display: inline-block;
-    padding-right: 5px;
-  }
   .header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(200px, 330px);
     gap: 28px;
     align-items: end;
     padding: 65px 0 31px;
-  }
-  .eyebrow,
-  .tiny {
-    font-family: monospace;
-    letter-spacing: 0.14em;
-    font-size: 10px;
-    text-transform: uppercase;
-    color: #b4b4b4;
-  }
-  .eyebrow {
-    color: var(--red);
-    margin: 0 0 14px;
   }
   .header h1 {
     font:
@@ -105,13 +64,6 @@
     box-shadow:
       0 0 8px #ff0037,
       0 0 18px #ff003788;
-  }
-  .intro {
-    font-size: 14px;
-    line-height: 1.65;
-    color: #bababa;
-    margin: 0 0 5px;
-    max-width: 330px;
   }
   .toolbar {
     display: flex;
@@ -149,11 +101,6 @@
     border-color: var(--red);
     color: #090909;
     font-weight: 800;
-  }
-  .count {
-    font: 11px monospace;
-    color: #a9a9a9;
-    letter-spacing: 0.1em;
   }
 
   .project {
@@ -232,54 +179,6 @@
   .project:focus-within .art {
     transform: scale(1.035);
   }
-  .cover-top {
-    position: absolute;
-    z-index: 4;
-    top: 12px;
-    left: 12px;
-    right: 12px;
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
-    font: 9px monospace;
-    letter-spacing: 0.09em;
-  }
-  .cover-top span {
-    background: #0a0a0ad9;
-    padding: 6px 8px;
-    border: 1px solid #ffffff23;
-    color: #f5f5f5;
-  }
-  .cover-top .feat {
-    border-color: #ff174888;
-    color: #ff4e6f;
-  }
-  .cover-arrow {
-    position: absolute;
-    bottom: 13px;
-    right: 13px;
-    z-index: 4;
-    display: grid;
-    place-items: center;
-    width: 35px;
-    height: 35px;
-    border: 1px solid #ffffff55;
-    background: #0a0a0ac7;
-    color: #fff;
-    font-size: 19px;
-    transition:
-      background 160ms ease,
-      transform 200ms var(--ease),
-      border-color 160ms ease;
-  }
-  .project:hover .cover-arrow,
-  .project:focus-within .cover-arrow {
-    background: var(--red);
-    border-color: var(--red);
-    transform: translate(0, -2px);
-    color: #090909;
-  }
   .meta {
     margin-block-start: 6px;
     margin-inline-start: 6px;
@@ -326,45 +225,6 @@
     border-left: 2px solid #f32b4d88;
     padding: 2px 0 2px 7px;
   }
-  .card-foot {
-    margin-top: 2px;
-    border-top: 1px solid #ffffff18;
-    padding-top: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .detail {
-    background: none;
-    border: none;
-    padding: 2px 0;
-    font: 10px monospace;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #f4f4f4;
-    font-weight: bold;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    transition:
-      color 150ms ease,
-      transform 120ms var(--ease);
-  }
-  .detail:hover {
-    color: var(--red);
-  }
-  .detail span {
-    color: var(--red);
-    font-size: 15px;
-  }
-  .github {
-    font: 10px monospace;
-    color: #aaa;
-  }
-  .github:hover {
-    color: #fff;
-  }
 
   .sr-only {
     position: absolute;
@@ -380,19 +240,10 @@
     }
   }
   @media (max-width: 640px) {
-    .top {
-      height: 54px;
-    }
-    .top > span {
-      font-size: 8px;
-    }
     .header {
       grid-template-columns: 1fr;
       gap: 18px;
       padding: 40px 0 25px;
-    }
-    .intro {
-      font-size: 13px;
     }
     .toolbar {
       padding: 15px 0 17px;
@@ -405,18 +256,6 @@
 
     .project h2 {
       font-size: 28px;
-    }
-    .dungeon-name {
-      font-size: clamp(30px, 9vw, 45px);
-    }
-    .vtec-title {
-      font-size: 40px;
-    }
-    .lin-title {
-      font-size: 70px;
-    }
-    .editor pre {
-      font-size: 12px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -528,26 +367,8 @@
       #0009 100%
     );
   }
-  .cover-top span {
-    background: #080808bd;
-    backdrop-filter: blur(5px);
-  }
-  .cover-note {
-    position: absolute;
-    bottom: 10px;
-    left: 12px;
-    font: 8px monospace;
-    letter-spacing: 0.1em;
-    color: #efefefb0;
-    z-index: 4;
-    text-shadow: 0 1px 5px #000;
-  }
   .cover-button:active {
     transform: none;
-  }
-  .cover-arrow {
-    width: 38px;
-    height: 38px;
   }
   .specular {
     position: absolute;
@@ -589,9 +410,6 @@
       padding: 13px 0 17px;
     }
 
-    .cover-top span {
-      font-size: 9px;
-    }
     .project-face {
       transform: none;
     }
@@ -681,27 +499,6 @@
     }
   }
 
-  .cover-top {
-    left: 13px;
-    right: 13px;
-    top: 13px;
-  }
-  .cover-top span {
-    padding: 5px 6px;
-    font-size: 8px;
-  }
-  .cover-arrow {
-    width: 32px;
-    height: 32px;
-    bottom: 10px;
-    right: 12px;
-    font-size: 17px;
-  }
-  .cover-note {
-    font-size: 7.5px;
-    bottom: 9px;
-    left: 13px;
-  }
 
   .project h2 {
     font-size: clamp(21px, 1.95vw, 27px);
@@ -719,22 +516,6 @@
   .tag {
     font-size: 9px;
     padding-left: 5px;
-  }
-  .card-foot {
-    padding-top: 10px;
-    margin-top: 1px;
-    gap: 6px;
-  }
-  .detail,
-  .github {
-    font-size: 9px;
-  }
-  .detail {
-    gap: 5px;
-    letter-spacing: 0.03em;
-  }
-  .detail span {
-    font-size: 13px;
   }
 
   @media (max-width: 1150px) {
@@ -781,10 +562,6 @@
       font-size: 27px;
     }
     .tag {
-      font-size: 10px;
-    }
-    .detail,
-    .github {
       font-size: 10px;
     }
     .tribal-frame {

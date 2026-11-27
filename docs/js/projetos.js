@@ -83,10 +83,6 @@
       image = card.querySelector('.art img'),
       glare = card.querySelector('.specular');
     const state = {
-      card,
-      face,
-      image,
-      glare,
       active: false,
       x: 0,
       y: 0,
