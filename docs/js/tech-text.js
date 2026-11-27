@@ -439,9 +439,16 @@
       ctx.globalAlpha = 1;
     };
 
+    const tether = document.createElement('div');
+    tether.className = 'tech-text-tether';
+    tether.setAttribute('aria-hidden', 'true');
+
     const drawFrame = (s, accent) => {
       const glyph = glyphs[frame.index];
-      if (!glyph || frame.alpha < 0.01) return;
+      if (!glyph || frame.alpha < 0.01) {
+        tether.remove();
+        return;
+      }
       const a = frame.alpha;
       const x1 = crisp(frame.x1);
       const y1 = crisp(frame.y1);
@@ -456,18 +463,18 @@
       if (moved > 1) {
         const hx = (glyph.box.x1 + glyph.box.x2) / 2;
         const hy = (glyph.box.y1 + glyph.box.y2) / 2;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.lineTo(hx + glyph.offset.x, hy + glyph.offset.y);
-        ctx.setLineDash([3, 4]);
-        ctx.globalAlpha = 0.45 * a;
-        ctx.stroke();
-        ctx.setLineDash([]);
+        const rect = canvas.getBoundingClientRect();
+        const { x, y } = glyph.offset;
+        if (!tether.isConnected) document.body.append(tether);
+        tether.style.width = moved + 'px';
+        tether.style.color = accent;
+        tether.style.opacity = 0.45 * a;
+        tether.style.transform = `translate(${rect.left + hx}px, ${rect.top + hy}px) rotate(${Math.atan2(y, x)}rad)`;
         ctx.beginPath();
         ctx.rect(Math.round(hx) - 2, Math.round(hy) - 2, 4, 4);
         ctx.globalAlpha = 0.7 * a;
         ctx.fill();
-      }
+      } else tether.remove();
 
       ctx.beginPath();
       ctx.rect(x1, y1, x2 - x1, y2 - y1);
@@ -992,6 +999,7 @@
 
     return () => {
       alive = false;
+      tether.remove();
       glyphs.forEach(glyph => glyph.fill.image.remove());
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
