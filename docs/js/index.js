@@ -1,127 +1,245 @@
 const paginas = [...document.querySelectorAll('.pagina')];
 const links = [...document.querySelectorAll('.navegacao a')];
+const curriculo = document.getElementById('curriculo');
+const neon = curriculo.querySelector('.crimson-neon');
+const retrato = curriculo.querySelector('.retrato');
+const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)');
+const permiteGiro = window.matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
+
+retrato.addEventListener('pointermove', evento => {
+  if (evento.pointerType !== 'mouse' || !permiteGiro.matches) return;
+  const area = retrato.getBoundingClientRect();
+  const x = (evento.clientX - area.left) / area.width - .5;
+  const y = (evento.clientY - area.top) / area.height - .5;
+  retrato.style.setProperty('--giro-x', `${-y * 12}deg`);
+  retrato.style.setProperty('--giro-y', `${x * 16}deg`);
+});
+retrato.addEventListener('pointerleave', () => {
+  retrato.style.removeProperty('--giro-x');
+  retrato.style.removeProperty('--giro-y');
+});
+
+let curriculoAberto = false;
+
+for (const bloco of curriculo.querySelectorAll('.curriculo-grid > :is(.contato-curriculo, .formacao-curriculo)')) {
+  bloco.addEventListener('pointermove', evento => {
+    if (evento.pointerType !== 'mouse' || !permiteGiro.matches) return;
+    const area = bloco.getBoundingClientRect();
+    const posicao = (evento.clientX - area.left) / area.width - .5;
+    const altura = (evento.clientY - area.top) / area.height - .5;
+    bloco.style.setProperty('--vertical', `${-altura * 4}deg`);
+    bloco.style.setProperty('--ajuste', `${posicao * 5}deg`);
+  });
+  bloco.addEventListener('pointerleave', () => {
+    bloco.style.removeProperty('--ajuste');
+    bloco.style.removeProperty('--vertical');
+  });
+}
+
+function abrirCurriculo() {
+  if (curriculoAberto) return;
+  curriculoAberto = true;
+  const espera = movimentoReduzido.matches ? 0 : 450;
+  Promise.all([neon.decode(), new Promise(resolve => setTimeout(resolve, espera))])
+    .then(() => neon.classList.add('acesa'), () => {});
+
+  const moldura = new Image();
+  moldura.src = 'assets/curriculo/Borda.png';
+  Promise.allSettled([moldura.decode(), retrato.querySelector('img').decode()]).then(() => {
+    if (!curriculo.hidden && !movimentoReduzido.matches) {
+      retrato.classList.add('entrada-retrato');
+      retrato.addEventListener('animationend', () => retrato.classList.remove('entrada-retrato'), { once: true });
+    }
+    retrato.classList.add('foto-pronta');
+  });
+  if (movimentoReduzido.matches) return;
+
+  if (!('IntersectionObserver' in window)) return;
+  const secoes = curriculo.querySelectorAll('.curriculo-grid > section');
+  const observador = new IntersectionObserver(entradas => {
+    for (const entrada of entradas) {
+      if (entrada.intersectionRatio >= .12) revelar(entrada.target);
+    }
+  }, { threshold: .12 });
+
+  function revelar(secao) {
+    observador.unobserve(secao);
+    secao.classList.remove('pendente');
+  }
+
+  secoes.forEach(secao => {
+    secao.classList.add('pendente');
+    observador.observe(secao);
+  });
+  curriculo.addEventListener('focusin', evento => {
+    const secao = evento.target.closest('section.pendente');
+    if (secao) revelar(secao);
+  });
+  movimentoReduzido.addEventListener('change', evento => {
+    if (evento.matches) {
+      retrato.classList.remove('entrada-retrato');
+      secoes.forEach(revelar);
+    }
+  });
+}
 const nomes = { curriculo: 'Currículo', projetos: 'V-Tec Motors', scrum: 'Scrum Dungeon', lin0: 'LIN0' };
+const passagem = document.querySelector('.passagem-yoru');
+const faixa = document.querySelector('.faixa-yoru');
+const recarregou = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+const chavePosicao = 'crimson:posicao:' + location.pathname;
+let posicaoSalva;
+try {
+  if (recarregou) {
+    const registro = JSON.parse(sessionStorage.getItem(chavePosicao));
+    if (registro?.hash === location.hash) posicaoSalva = registro;
+  }
+} catch {
+  // Se o armazenamento estiver indisponível, o navegador restaura a rolagem.
+}
+let restaurandoPosicao = Boolean(posicaoSalva);
+if (restaurandoPosicao) history.scrollRestoration = 'manual';
+
+let yoruExibida = false;
+const ponteiroDeToque = matchMedia('(pointer: coarse)');
+let ultimaRolagem = window.scrollY;
+let quadroPassagem = 0;
+let carregada = false;
+
+function suavizar(valor) {
+  const t = Math.max(0, Math.min(1, valor));
+  return t * t * (3 - 2 * t);
+}
+
+function acompanharPassagem() {
+  const anterior = ultimaRolagem;
+  ultimaRolagem = window.scrollY;
+  if (curriculo.hidden) return;
+
+  const altura = window.innerHeight;
+  const area = faixa.getBoundingClientRect();
+  const topoProjetos = passagem.getBoundingClientRect().top;
+  const progresso = (altura - area.top) / (altura + area.height);
+  const emCena = !movimentoReduzido.matches && progresso > 0 && topoProjetos > 1;
+  const subindo = ultimaRolagem < anterior;
+  const yoruEstavaVisivel = faixa.classList.contains('mostra-yoru');
+  const inicioDaSaida = ponteiroDeToque.matches ? .66 : .47;
+  const fimDaImagem = ponteiroDeToque.matches ? .84 : .73;
+  if (yoruEstavaVisivel && (subindo || progresso >= fimDaImagem)) yoruExibida = true;
+
+  let imagem = 0;
+  if (emCena) {
+    const breu = suavizar(progresso / .24) * suavizar((1 - progresso) / .21);
+    if (!restaurandoPosicao && !yoruExibida && !subindo && (ultimaRolagem > anterior || yoruEstavaVisivel)) {
+      const entrada = suavizar((progresso - .24) / .16);
+      const saida = suavizar((progresso - inicioDaSaida) / (fimDaImagem - inicioDaSaida));
+      imagem = entrada * (1 - saida);
+    }
+    faixa.style.setProperty('--breu', breu);
+    faixa.style.setProperty('--yoru', imagem);
+    faixa.style.setProperty('--escala', 1.06 + .10 * suavizar((progresso - .24) / .46));
+
+    const pulso = suavizar((progresso - .80) / .065) * suavizar((.93 - progresso) / .05);
+    const luzAmbiente = .32 * pulso + suavizar((progresso - .91) / .09);
+    const luzCards = suavizar((progresso - .80) / .20);
+    passagem.style.setProperty('--luz-ambiente', luzAmbiente);
+    passagem.style.setProperty('--luz-cards', luzCards);
+  } else if (faixa.classList.contains('em-cena')) {
+    faixa.style.removeProperty('--breu');
+    passagem.style.removeProperty('--luz-ambiente');
+    passagem.style.removeProperty('--luz-cards');
+  }
+  faixa.classList.toggle('em-cena', emCena);
+  faixa.classList.toggle('mostra-yoru', imagem > 0);
+  passagem.classList.toggle('em-transicao', emCena);
+
+  const noFimDaPagina = window.scrollY + altura >= document.documentElement.scrollHeight - 2;
+  const nosProjetos = topoProjetos <= altura * .24 || (noFimDaPagina && topoProjetos < altura * .65);
+  const secaoAtual = nosProjetos ? '#area-projetos' : '#curriculo';
+  destacarNavegacao(secaoAtual);
+  if (!carregada || restaurandoPosicao || location.hash === '#conteudo') return;
+  if (location.hash === '#area-projetos' || location.hash === '#curriculo') {
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
+}
+
+window.addEventListener('scroll', () => {
+  if (quadroPassagem) return;
+  quadroPassagem = requestAnimationFrame(() => {
+    quadroPassagem = 0;
+    acompanharPassagem();
+  });
+}, { passive: true });
+window.addEventListener('resize', acompanharPassagem);
+movimentoReduzido.addEventListener('change', acompanharPassagem);
+
+function destacarNavegacao(hash) {
+  links.forEach(link => {
+    if (link.hash === hash) {
+      if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
+    } else if (link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
+  });
+}
 
 function atualizarPagina(evento) {
   if (evento && location.hash === '#conteudo') return;
+  const destinoProjetos = location.hash === "#area-projetos";
   const ativa = paginas.find(pagina => `#${pagina.id}` === location.hash) || paginas[0];
   paginas.forEach(pagina => { pagina.hidden = pagina !== ativa; });
   document.body.dataset.pagina = ativa.id;
-  links.forEach(link => {
-    if (link.hash === `#${ativa.id}`) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  });
+  if (ativa === curriculo) abrirCurriculo();
+  else retrato.classList.remove('entrada-retrato');
+  destacarNavegacao(destinoProjetos ? "#area-projetos" : `#${ativa.id}`);
   document.title = `${nomes[ativa.id]} — Alef Gabriel`;
-  if (evento) {
-    ativa.querySelector('h1').focus({ preventScroll: true });
+  if (destinoProjetos && (!restaurandoPosicao || evento)) {
+    passagem.focus({ preventScroll: true });
+    passagem.scrollIntoView({ block: 'start', behavior: 'instant' });
+    ultimaRolagem = window.scrollY;
+  } else if (evento) {
+    (ativa.querySelector('h1') || ativa).focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
+  acompanharPassagem();
 }
 window.addEventListener('hashchange', atualizarPagina);
+for (const link of links) {
+  link.addEventListener('click', evento => {
+    if (curriculo.hidden || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    evento.preventDefault();
+    const destino = document.querySelector(link.hash);
+    const foco = destino === curriculo ? curriculo.querySelector('h1') : destino;
+    foco.focus({ preventScroll: true });
+    destino.scrollIntoView({ block: 'start', behavior: 'instant' });
+    acompanharPassagem();
+  });
+}
 atualizarPagina();
-
-const trilha = document.getElementById('trilha');
-const controleSom = document.getElementById('controle-som');
-const mutarSom = document.getElementById('mutar-som');
-const volume = document.getElementById('volume');
-const valorVolume = document.getElementById('valor-volume');
-const avisoSom = document.getElementById('aviso-som');
-let inicioAutomatico = true;
-let volumeAnterior = 25;
-trilha.volume = Number(volume.value) / 100;
-
-const ondas = document.getElementById('ondas');
-const desenho = ondas.getContext('2d');
-let contextoAudio, analisador, amostras, quadro;
-
-async function iniciarOndas() {
-  if (!window.AudioContext || !desenho) return;
+// O navegador pode restaurar a rolagem depois da inicialização dos scripts.
+window.addEventListener('pageshow', () => {
+  if (restaurandoPosicao) {
+    const inicioProjetos = window.scrollY + passagem.getBoundingClientRect().top;
+    const destino = posicaoSalva.emProjetos && !curriculo.hidden
+      ? inicioProjetos + posicaoSalva.deslocamento
+      : posicaoSalva.deslocamento;
+    window.scrollTo({ top: destino, behavior: 'instant' });
+    ultimaRolagem = window.scrollY;
+    restaurandoPosicao = false;
+  }
+  carregada = true;
+  acompanharPassagem();
+});
+window.addEventListener('pagehide', () => {
+  // Um segundo F5 pode ocorrer antes de a primeira restauração terminar.
+  if (restaurandoPosicao) return;
+  const topoProjetos = passagem.getBoundingClientRect().top;
+  const emProjetos = !curriculo.hidden && (
+    topoProjetos <= 1 || faixa.classList.contains('em-cena')
+  );
+  const deslocamento = emProjetos ? Math.max(0, -topoProjetos) : window.scrollY;
   try {
-    contextoAudio ??= new window.AudioContext();
-    await contextoAudio.resume();
-    if (!analisador) {
-      analisador = contextoAudio.createAnalyser();
-      analisador.fftSize = 2048;
-      amostras = new Float32Array(analisador.fftSize);
-      const fonte = contextoAudio.createMediaElementSource(trilha);
-      fonte.connect(analisador);
-      analisador.connect(contextoAudio.destination);
-    }
-    desenharOndas();
+    sessionStorage.setItem(chavePosicao, JSON.stringify({
+      hash: location.hash, emProjetos, deslocamento
+    }));
   } catch {
-    // Sem suporte à análise, o player continua funcionando normalmente.
+    // A restauração nativa continua disponível.
   }
-}
-
-function desenharOndas() {
-  cancelAnimationFrame(quadro);
-  if (!desenho) return;
-  const tocando = analisador && !trilha.paused && !trilha.muted && trilha.volume > 0;
-  if (tocando) analisador.getFloatTimeDomainData(amostras);
-  desenho.clearRect(0, 0, ondas.width, ondas.height);
-  desenho.fillStyle = '#ff4b42';
-  const barras = 48;
-  for (let i = 0; i < barras; i++) {
-    let pico = 0;
-    if (tocando) {
-      const inicio = Math.floor(i * amostras.length / barras);
-      const fim = Math.floor((i + 1) * amostras.length / barras);
-      for (let j = inicio; j < fim; j++) pico = Math.max(pico, Math.abs(amostras[j]));
-    }
-    const altura = Math.max(2, Math.min(1, Math.sqrt(pico * trilha.volume)) * (ondas.height - 8));
-    desenho.fillRect(i * ondas.width / barras, (ondas.height - altura) / 2, 6, altura);
-  }
-  if (tocando) quadro = requestAnimationFrame(desenharOndas);
-}
-
-function atualizarSom() {
-  const mudo = trilha.muted || trilha.volume === 0;
-  controleSom.textContent = trilha.paused ? '▶' : '||';
-  controleSom.setAttribute('aria-label', trilha.paused ? 'Reproduzir música' : 'Pausar música');
-  controleSom.setAttribute('aria-pressed', String(!trilha.paused));
-  mutarSom.textContent = mudo ? 'Mudo' : 'Som';
-  mutarSom.setAttribute('aria-label', mudo ? 'Ativar som' : 'Silenciar música');
-  mutarSom.setAttribute('aria-pressed', String(mudo));
-  volume.value = String(Math.round(trilha.volume * 100));
-  valorVolume.textContent = mudo ? '0%' : `${volume.value}%`;
-  desenharOndas();
-}
-async function reproduzir(manual = false) {
-  try {
-    await trilha.play();
-    inicioAutomatico = false;
-    avisoSom.textContent = '';
-  } catch {
-    if (manual) avisoSom.textContent = 'Não foi possível tocar a música. Tente novamente no botão reproduzir.';
-  }
-  atualizarSom();
-}
-controleSom.addEventListener('click', () => {
-  inicioAutomatico = false;
-  if (trilha.paused) return reproduzir(true);
-  trilha.pause();
-  atualizarSom();
 });
-function definirVolume(valor) {
-  trilha.volume = Math.max(0, Math.min(100, Number(valor))) / 100;
-  trilha.muted = trilha.volume === 0;
-  if (trilha.volume > 0) volumeAnterior = Math.round(trilha.volume * 100);
-  atualizarSom();
-}
-volume.addEventListener('input', () => definirVolume(volume.value));
-document.getElementById('diminuir-volume').addEventListener('click', () => definirVolume(trilha.volume * 100 - 10));
-document.getElementById('aumentar-volume').addEventListener('click', () => definirVolume(trilha.volume * 100 + 10));
-mutarSom.addEventListener('click', () => {
-  inicioAutomatico = false;
-  if (trilha.volume === 0) definirVolume(volumeAnterior);
-  else trilha.muted = !trilha.muted;
-  atualizarSom();
-});
-for (const evento of ['play', 'pause', 'volumechange']) trilha.addEventListener(evento, atualizarSom);
-// Navegadores podem bloquear autoplay com som até a primeira interação.
-for (const evento of ['pointerdown', 'keydown']) document.addEventListener(evento, e => {
-  iniciarOndas();
-  if (inicioAutomatico && !e.target.closest('.player')) reproduzir();
-});
-atualizarSom();
-reproduzir();

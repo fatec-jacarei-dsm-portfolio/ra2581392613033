@@ -16,7 +16,7 @@
 
 **Vídeos de Apresentação**
 
-🎤 2DSM - https://www.youtube.com/watch?v=-J-_2v4ASvk
+🎤 2DSM - [Vídeo](https://youtu.be/v3C_Y87Cn48)
 
 🎤 4DSM - Avaliação futura.
 
