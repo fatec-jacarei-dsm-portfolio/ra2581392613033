@@ -732,8 +732,11 @@
       let moving = false;
       glyphs.forEach((glyph, i) => {
         if (i === dragging) {
-          glyph.offset.x = approach(glyph.offset.x, pointer.x - grab.x, dt, 0.03);
-          glyph.offset.y = approach(glyph.offset.y, pointer.y - grab.y, dt, 0.03);
+          const { x1, x2, y1, y2 } = glyph.box;
+          const targetX = Math.max(-x1, Math.min(width - x2, pointer.x - grab.x));
+          const targetY = Math.max(-y1, Math.min(height - y2, pointer.y - grab.y));
+          glyph.offset.x = approach(glyph.offset.x, targetX, dt, 0.03);
+          glyph.offset.y = approach(glyph.offset.y, targetY, dt, 0.03);
           glyph.velocity.x = 0;
           glyph.velocity.y = 0;
           moving = true;

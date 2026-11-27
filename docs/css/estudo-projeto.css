@@ -218,3 +218,15 @@ html.case-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   #projectDialog::backdrop, .case-stage > :first-child { animation: none; transition: none; }
 }
+@media (max-width: 350px) {
+  .case-bar, .case-lead, .case-story, .case-browse { padding-inline: 10px; }
+  .case-controls { max-width: 100%; flex-wrap: wrap; justify-content: end; }
+  .case-category, .case-story, .case-browse { overflow-wrap: anywhere; }
+  .case-gallery figcaption { gap: 4px; }
+}
+@media (max-height: 300px) {
+  #projectDialog { padding-block: 2px; }
+  .case-bar { min-height: 36px; padding-block: 0; }
+  .case-gallery.is-expanded { padding: 4px; }
+  .case-gallery.is-expanded figcaption { padding-top: 2px; }
+}
