@@ -53,3 +53,10 @@
   z-index: 19;
   pointer-events: none;
 }
+
+.tech-text-selection {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 21;
+  pointer-events: none;
+}

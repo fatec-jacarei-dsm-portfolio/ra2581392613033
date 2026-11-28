@@ -390,15 +390,15 @@
       return [frame.x1, frame.y2 - d, -1, 0];
     };
 
-    const drawSpecks = (s, a, accent) => {
+    const drawSpecks = (target, s, a, accent) => {
       const w = frame.x2 - frame.x1;
       const h = frame.y2 - frame.y1;
       if (w < 2 || h < 2) return;
       const perimeter = 2 * (w + h);
       const seed = frame.index + 1;
       const grid = 3;
-      ctx.fillStyle = accent;
-      ctx.strokeStyle = accent;
+      target.fillStyle = accent;
+      target.strokeStyle = accent;
 
       for (let k = 0; k < s.specks; k++) {
         const period = 0.5 + noise(seed, k, 11) * 1.2;
@@ -418,12 +418,12 @@
         const alpha = a * (large ? 0.3 + 0.4 * tone : 0.3 + 0.6 * tone) * blink;
         const left = Math.round(x - size / 2);
         const top = Math.round(y - size / 2);
-        ctx.globalAlpha = alpha;
+        target.globalAlpha = alpha;
         if (tone < 0.26 || (large && tone < 0.78)) {
-          ctx.strokeRect(left + 0.5, top + 0.5, size, size);
-          if (large && tone > 0.5) ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+          target.strokeRect(left + 0.5, top + 0.5, size, size);
+          if (large && tone > 0.5) target.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
         } else {
-          ctx.fillRect(left, top, size, size);
+          target.fillRect(left, top, size, size);
         }
       }
 
@@ -432,21 +432,27 @@
         for (let i = 0; i < 4; i++) {
           const [x, y] = perimeterPoint(head - i * 6, w, h);
           const size = i === 0 ? 3 : 2;
-          ctx.globalAlpha = a * [0.95, 0.55, 0.32, 0.16][i];
-          ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+          target.globalAlpha = a * [0.95, 0.55, 0.32, 0.16][i];
+          target.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
         }
       }
-      ctx.globalAlpha = 1;
+      target.globalAlpha = 1;
     };
 
     const tether = document.createElement('div');
     tether.className = 'tech-text-tether';
     tether.setAttribute('aria-hidden', 'true');
 
+    const selectionCanvas = document.createElement('canvas');
+    selectionCanvas.className = 'tech-text-selection';
+    selectionCanvas.setAttribute('aria-hidden', 'true');
+    const selectionCtx = selectionCanvas.getContext('2d');
+
     const drawFrame = (s, accent) => {
       const glyph = glyphs[frame.index];
       if (!glyph || frame.alpha < 0.01) {
         tether.remove();
+        selectionCanvas.remove();
         return;
       }
       const a = frame.alpha;
@@ -476,38 +482,58 @@
         ctx.fill();
       } else tether.remove();
 
-      ctx.beginPath();
-      ctx.rect(x1, y1, x2 - x1, y2 - y1);
-      ctx.globalAlpha = 0.5 * a;
-      ctx.stroke();
+      let target = ctx;
+      if (glyph.wasDragged && selectionCtx) {
+        const pad = 32;
+        const w = Math.ceil(Math.max(128, x2 - x1) + pad * 2);
+        const h = Math.ceil(y2 - y1 + pad * 2);
+        const left = x1 - pad;
+        const top = y1 - pad;
+        const rect = canvas.getBoundingClientRect();
+        if (!selectionCanvas.isConnected) document.body.append(selectionCanvas);
+        if (selectionCanvas.width !== Math.ceil(w * dpr)) selectionCanvas.width = Math.ceil(w * dpr);
+        if (selectionCanvas.height !== Math.ceil(h * dpr)) selectionCanvas.height = Math.ceil(h * dpr);
+        selectionCanvas.style.width = w + 'px';
+        selectionCanvas.style.height = h + 'px';
+        selectionCanvas.style.transform = `translate(${rect.left + left}px, ${rect.top + top}px)`;
+        target = selectionCtx;
+        target.setTransform(dpr, 0, 0, dpr, -left * dpr, -top * dpr);
+        target.clearRect(left, top, w + 1, h + 1);
+        target.fillStyle = target.strokeStyle = accent;
+      } else selectionCanvas.remove();
 
-      ctx.beginPath();
+      target.beginPath();
+      target.rect(x1, y1, x2 - x1, y2 - y1);
+      target.globalAlpha = 0.5 * a;
+      target.stroke();
+
+      target.beginPath();
       for (const [cx, cy] of [
         [x1, y1],
         [x2, y1],
         [x2, y2],
         [x1, y2]
       ]) {
-        ctx.rect(Math.round(cx) - 2, Math.round(cy) - 2, 5, 5);
+        target.rect(Math.round(cx) - 2, Math.round(cy) - 2, 5, 5);
       }
-      ctx.globalAlpha = 0.95 * a;
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      target.globalAlpha = 0.95 * a;
+      target.fill();
+      target.globalAlpha = 1;
 
-      if (s.specks > 0) drawSpecks(s, a, accent);
+      if (s.specks > 0) drawSpecks(target, s, a, accent);
 
       if (!s.labels) return;
-      ctx.font = LABEL_FONT;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = 0.62 * a;
+      target.font = LABEL_FONT;
+      target.textAlign = 'left';
+      target.textBaseline = 'bottom';
+      target.fillStyle = accent;
+      target.globalAlpha = 0.62 * a;
       const label =
         moved > 1
           ? `${signed(Math.round(glyph.offset.x))}, ${signed(Math.round(-glyph.offset.y))}`
           : `${glyph.char}  ${Math.round(glyph.box.x2 - glyph.box.x1)} × ${Math.round(glyph.box.y2 - glyph.box.y1)}`;
-      ctx.fillText(label, Math.round(frame.x1), Math.round(frame.y1) - 7);
-      ctx.globalAlpha = 1;
+      target.fillText(label, Math.round(frame.x1), Math.round(frame.y1) - 7);
+      target.globalAlpha = 1;
     };
 
     const drawLines = (s, view, accent, alpha, growth) => {
@@ -999,6 +1025,7 @@
 
     return () => {
       alive = false;
+      selectionCanvas.remove();
       tether.remove();
       glyphs.forEach(glyph => glyph.fill.image.remove());
       cancelAnimationFrame(raf);
